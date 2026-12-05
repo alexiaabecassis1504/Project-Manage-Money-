@@ -5,7 +5,11 @@ const amountInput = document.querySelector("#amount");
 const categoryInput = document.querySelector("#category");
 
 const income = 3500;
-let entries = [];
+let entries = JSON.parse(localStorage.getItem("entries")) || [];
+
+for (const entry of entries) {
+  entry.date = new Date(entry.date);
+}
 
 addButton.addEventListener("click", function () {
   addForm.classList.toggle("hidden");
@@ -24,6 +28,7 @@ saveButton.addEventListener("click", function () {
     category: categoryInput.value,
     date: new Date()
   });
+    localStorage.setItem("entries", JSON.stringify(entries));
 
   amountInput.value = "";
   addForm.classList.add("hidden");
@@ -75,3 +80,4 @@ function showEntries() {
     document.querySelector("#today").classList.remove("over");
   }
 }
+showEntries();
