@@ -8,6 +8,22 @@
   </head>
   <body>
     <h1>My Money</h1>
+        <div class="card hidden" id="add-form">
+      <h2>New entry</h2>
+      <input type="number" id="amount" placeholder="Amount in €">
+      <select id="category">
+        <option>Food</option>
+        <option>Eating out</option>
+        <option>Rent</option>
+        <option>Transport and taxis</option>
+        <option>Shopping</option>
+        <option>Subscriptions</option>
+        <option>Travel and flights</option>
+        <option>Other</option>
+      </select>
+      <button id="save">Save</button>
+    </div>
+
 
     <div class="card">
       <h2>Today</h2>
@@ -34,5 +50,6 @@
     </div>
 
     <button class="add">+</button>
+    <script src="app.js"></script>
   </body>
-</html>
+</html>  
