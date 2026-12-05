@@ -2,20 +2,37 @@
 <html>
   <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Money</title>
+    <link rel="stylesheet" href="style.css">
   </head>
   <body>
     <h1>My Money</h1>
 
-    <h2>Today</h2>
-    <p>€0 of €60</p>
+    <div class="card">
+      <h2>Today</h2>
+      <p class="big">€0 <span class="muted">of €60</span></p>
+    </div>
 
-    <h2>This month</h2>
-    <p>Spent: €0 · Left: €3,500 · Saved: €0 of €400</p>
+    <div class="card">
+      <h2>This month</h2>
+      <div class="row">
+        <div><p class="muted">Spent</p><p class="big">€0</p></div>
+        <div><p class="muted">Left</p><p class="big">€3,500</p></div>
+        <div><p class="muted">Saved</p><p class="big">€0</p></div>
+      </div>
+    </div>
 
-    <h2>Categories</h2>
-    <h2>Recent entries</h2>
+    <div class="card">
+      <h2>Categories</h2>
+      <p class="muted">Nothing yet</p>
+    </div>
 
-    <button>+ Add</button>
+    <div class="card">
+      <h2>Recent entries</h2>
+      <p class="muted">Nothing yet</p>
+    </div>
+
+    <button class="add">+</button>
   </body>
 </html>
