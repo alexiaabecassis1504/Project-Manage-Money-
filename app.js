@@ -50,4 +50,9 @@ function showEntries() {
   document.querySelector("#left").textContent = "€" + (income - spent);
   document.querySelector("#today").textContent = "€" + today;
   document.querySelector("#recent").innerHTML = list;
+    if (today > 60) {
+    document.querySelector("#today").classList.add("over");
+  } else {
+    document.querySelector("#today").classList.remove("over");
+  }
 }
