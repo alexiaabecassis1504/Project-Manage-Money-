@@ -7,7 +7,10 @@
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <h1>My Money</h1>
+    <header>
+      <h1>My Money</h1>
+      <p class="subtitle" id="date-line"></p>
+    </header>
         <div class="card hidden" id="add-form">
       <h2>New entry</h2>
       <div class="toggle">
@@ -29,9 +32,10 @@
     </div>
 
 
-    <div class="card">
+    <div class="card today-card">
       <h2>Today</h2>
       <p class="big"><span id="today">€0</span> <span class="muted">of €60</span></p>
+      <div class="bar"><div class="fill" id="today-bar"></div></div>
     </div>
 
     <div class="card period">
@@ -49,9 +53,9 @@
     <div class="card">
       <h2 id="summary-title">This month</h2>
       <div class="row">
-        <div><p class="muted">Spent</p><p class="big" id="spent">€0</p></div>
-        <div><p class="muted">Left to spend</p><p class="big" id="left">€3,500</p></div>
-        <div><p class="muted">Saved</p><p class="big" id="saved">€0</p></div>
+        <div class="tile tile-spent"><p class="muted">Spent</p><p class="big" id="spent">€0</p></div>
+        <div class="tile tile-left"><p class="muted">Left to spend</p><p class="big" id="left">€3,500</p></div>
+        <div class="tile tile-saved"><p class="muted">Saved</p><p class="big" id="saved">€0</p></div>
       </div>
     </div>
 
