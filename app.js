@@ -24,6 +24,10 @@ const fixedCosts = ["Rent", "Subscriptions"];
 const budgets = Object.assign({}, defaultBudgets, JSON.parse(localStorage.getItem("budgets")) || {});
 
 let entries = JSON.parse(localStorage.getItem("entries")) || [];
+let goals = JSON.parse(localStorage.getItem("goals")) || [];
+
+// Is the new entry money spent, or money coming in (like your allowance)?
+let entryType = "spent";
 
 for (const entry of entries) {
   entry.date = new Date(entry.date);
@@ -37,6 +41,26 @@ addButton.addEventListener("click", function () {
   addForm.classList.toggle("hidden");
 });
 
+document.querySelector("#type-spent").addEventListener("click", function () {
+  setEntryType("spent");
+});
+document.querySelector("#type-income").addEventListener("click", function () {
+  setEntryType("income");
+});
+
+function setEntryType(type) {
+  entryType = type;
+  document.querySelector("#type-spent").classList.toggle("active", type === "spent");
+  document.querySelector("#type-income").classList.toggle("active", type === "income");
+  // Money in has no category, so hide the category list
+  categoryInput.classList.toggle("hidden", type === "income");
+}
+
+// Old entries have no type, so anything that isn't "income" counts as spending
+function isSpending(entry) {
+  return entry.type !== "income";
+}
+
 saveButton.addEventListener("click", function () {
   const amount = Number(amountInput.value);
 
@@ -47,13 +71,15 @@ saveButton.addEventListener("click", function () {
 
   entries.push({
     amount: amount,
-    category: categoryInput.value,
+    category: entryType === "income" ? "Money in" : categoryInput.value,
+    type: entryType,
     date: new Date()
   });
   localStorage.setItem("entries", JSON.stringify(entries));
 
   amountInput.value = "";
   addForm.classList.add("hidden");
+  setEntryType("spent");
   shownDate = new Date(); // jump back to now so you see the new entry
   showEntries();
 });
@@ -132,11 +158,12 @@ function showEntries() {
   const isCurrent = now >= period.start && now < period.end;
 
   // Keep only the entries inside the month or week on screen
-  // (and in the Week view, leave out rent and subscriptions)
-  const shown = entries.filter(function (entry) {
-    const inPeriod = entry.date >= period.start && entry.date < period.end;
-    const counts = view === "month" || !fixedCosts.includes(entry.category);
-    return inPeriod && counts;
+  const inPeriod = entries.filter(function (entry) {
+    return entry.date >= period.start && entry.date < period.end;
+  });
+  // The spending ones (in the Week view, leave out rent and subscriptions)
+  const shown = inPeriod.filter(function (entry) {
+    return isSpending(entry) && (view === "month" || !fixedCosts.includes(entry.category));
   });
 
   // Toggle buttons and labels
@@ -150,7 +177,7 @@ function showEntries() {
   const todayText = now.toDateString();
   let today = 0;
   for (const entry of entries) {
-    if (entry.date.toDateString() === todayText) {
+    if (isSpending(entry) && entry.date.toDateString() === todayText) {
       today = today + entry.amount;
     }
   }
@@ -181,7 +208,23 @@ function showEntries() {
   for (const name of categories) {
     totalBudget = totalBudget + budgets[name];
   }
-  const left = view === "month" ? income - spent : Math.round(totalBudget * scale) - spent;
+  // Left to spend = your budgets minus what you spent
+  const left = Math.round(totalBudget * scale) - spent;
+
+  // Saved = money in minus money out (month view only).
+  // If you haven't logged any money in this month, we assume your €3,500 allowance.
+  let moneyIn = 0;
+  for (const entry of inPeriod) {
+    if (!isSpending(entry)) {
+      moneyIn = moneyIn + entry.amount;
+    }
+  }
+  if (moneyIn === 0) {
+    moneyIn = income;
+  }
+  const saved = moneyIn - spent;
+  document.querySelector("#saved").textContent = view === "month" ? euro(saved) : "–";
+  document.querySelector("#saved").classList.toggle("over", view === "month" && saved < 0);
 
   document.querySelector("#spent").textContent = euro(spent);
   document.querySelector("#left").textContent = euro(left);
@@ -223,11 +266,119 @@ function showEntries() {
 
   // Entries in this period, newest first
   let list = "";
-  for (const entry of shown) {
-    list = "<p>" + entry.category + " · " + euro(entry.amount) +
+  for (const entry of inPeriod) {
+    let amountText = euro(entry.amount);
+    if (!isSpending(entry)) {
+      amountText = "<span class='income'>+" + euro(entry.amount) + "</span>";
+    } else if (view === "week" && fixedCosts.includes(entry.category)) {
+      continue; // skip rent and subscriptions in the Week view
+    }
+    list = "<p>" + entry.category + " · " + amountText +
       " <span class='entry-date'>· " + shortDate(entry.date) + "</span></p>" + list;
   }
   document.querySelector("#recent").innerHTML = list || "<p class='muted'>Nothing in this " + view + "</p>";
+
+  showGoals();
+}
+
+// ---------- Savings goals ----------
+
+const goalForm = document.querySelector("#goal-form");
+
+document.querySelector("#new-goal").addEventListener("click", function () {
+  goalForm.classList.toggle("hidden");
+});
+
+document.querySelector("#save-goal").addEventListener("click", function () {
+  const name = document.querySelector("#goal-name").value.trim();
+  const target = Number(document.querySelector("#goal-target").value);
+  const by = document.querySelector("#goal-date").value; // like "2027-06"
+
+  if (name === "" || target <= 0 || by === "") {
+    alert("Please fill in a name, an amount and a month");
+    return;
+  }
+
+  goals.push({ name: name, target: target, by: by, saved: 0 });
+  saveGoals();
+
+  document.querySelector("#goal-name").value = "";
+  document.querySelector("#goal-target").value = "";
+  document.querySelector("#goal-date").value = "";
+  goalForm.classList.add("hidden");
+  showGoals();
+});
+
+// The "+ Save" and "Delete" buttons on each goal
+document.querySelector("#goals").addEventListener("click", function (event) {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const goal = goals[Number(button.dataset.index)];
+
+  if (button.classList.contains("goal-save")) {
+    const answer = prompt("How much did you put aside for " + goal.name + "? (€)");
+    const amount = Number(answer);
+    if (answer === null || !(amount > 0)) return;
+    goal.saved = goal.saved + amount;
+  } else if (button.classList.contains("goal-delete")) {
+    if (!confirm("Delete the goal " + goal.name + "?")) return;
+    goals.splice(Number(button.dataset.index), 1);
+  }
+  saveGoals();
+  showGoals();
+});
+
+function saveGoals() {
+  localStorage.setItem("goals", JSON.stringify(goals));
+}
+
+// How many months from now until the goal's month (at least 1)
+function monthsUntil(by) {
+  const [year, month] = by.split("-").map(Number);
+  const now = new Date();
+  const months = (year - now.getFullYear()) * 12 + (month - 1 - now.getMonth()) + 1;
+  return Math.max(months, 1);
+}
+
+function showGoals() {
+  if (goals.length === 0) {
+    document.querySelector("#goals").innerHTML = "<p class='muted'>No goals yet. Tap + New goal to add one.</p>";
+    return;
+  }
+
+  let html = "";
+  goals.forEach(function (goal, index) {
+    const percent = Math.min((goal.saved / goal.target) * 100, 100);
+    const stillNeeded = goal.target - goal.saved;
+    const [year, month] = goal.by.split("-").map(Number);
+    const byText = new Date(year, month - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+
+    let hint;
+    if (stillNeeded <= 0) {
+      hint = "Goal reached 🎉";
+    } else {
+      hint = "Save about " + euro(Math.ceil(stillNeeded / monthsUntil(goal.by))) + " a month until " + byText;
+    }
+
+    html = html +
+      "<div class='goal'>" +
+        "<div class='budget-top'><span>" + escapeText(goal.name) + "</span><span>" + euro(goal.saved) + " of " + euro(goal.target) + "</span></div>" +
+        "<div class='bar'><div class='fill " + (stillNeeded <= 0 ? "done" : "") + "' style='width:" + percent + "%'></div></div>" +
+        "<div class='goal-actions'>" +
+          "<span class='muted'>" + hint + "</span>" +
+          "<span><button class='link goal-delete' data-index='" + index + "'>Delete</button> " +
+          "<button class='goal-save' data-index='" + index + "'>+ Save</button></span>" +
+        "</div>" +
+      "</div>";
+  });
+  document.querySelector("#goals").innerHTML = html;
+}
+
+// Goal names are typed by you, so make sure they show as plain text
+function escapeText(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
 }
 
 showEntries();

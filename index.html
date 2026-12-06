@@ -10,7 +10,11 @@
     <h1>My Money</h1>
         <div class="card hidden" id="add-form">
       <h2>New entry</h2>
-      <input type="number" id="amount" placeholder="Amount in €">
+      <div class="toggle">
+        <button id="type-spent" class="active">Spent</button>
+        <button id="type-income">Money in</button>
+      </div>
+      <input type="number" id="amount" placeholder="Amount in €" inputmode="decimal">
       <select id="category">
         <option>Food</option>
         <option>Eating out</option>
@@ -46,9 +50,24 @@
       <h2 id="summary-title">This month</h2>
       <div class="row">
         <div><p class="muted">Spent</p><p class="big" id="spent">€0</p></div>
-        <div><p class="muted">Left</p><p class="big" id="left">€3,500</p></div>
+        <div><p class="muted">Left to spend</p><p class="big" id="left">€3,500</p></div>
         <div><p class="muted">Saved</p><p class="big" id="saved">€0</p></div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Savings goals</h2>
+        <button id="new-goal" class="link">+ New goal</button>
+      </div>
+      <div class="hidden" id="goal-form">
+        <input type="text" id="goal-name" placeholder="Goal, e.g. Summer trip">
+        <input type="number" id="goal-target" placeholder="Amount in €" inputmode="decimal">
+        <label class="muted" for="goal-date">Reach it by</label>
+        <input type="month" id="goal-date">
+        <button id="save-goal" class="pink-button">Create goal</button>
+      </div>
+      <div id="goals"><p class="muted">No goals yet</p></div>
     </div>
 
     <div class="card">
