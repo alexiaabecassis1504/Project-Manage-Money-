@@ -23,6 +23,35 @@ const defaultBudgets = {
 const fixedCosts = ["Rent", "Subscriptions"];
 const budgets = Object.assign({}, defaultBudgets, JSON.parse(localStorage.getItem("budgets")) || {});
 
+// A pastel colour and an emoji for each category:
+// "soft" is the circle behind the emoji, "bar" is the colour the bar fills with
+const categoryStyle = {
+  "Food":                { icon: "🥑", soft: "#dff5e3", bar: "#8fd9a8" },
+  "Eating out":          { icon: "🍝", soft: "#ffe6d5", bar: "#ffb38a" },
+  "Rent":                { icon: "🏠", soft: "#e3ecff", bar: "#9db8ff" },
+  "Transport and taxis": { icon: "🚕", soft: "#fff4c8", bar: "#f7d26a" },
+  "Shopping":            { icon: "🛍️", soft: "#ffe3ef", bar: "#ff9cc8" },
+  "Subscriptions":       { icon: "📺", soft: "#ebe3ff", bar: "#b9a2ff" },
+  "Travel and flights":  { icon: "✈️", soft: "#dcf3ff", bar: "#8fcff5" },
+  "Other":               { icon: "✨", soft: "#f1eef4", bar: "#c8bfd2" },
+  "Money in":            { icon: "💰", soft: "#d9f5e8", bar: "#5cd6a0" }
+};
+
+// Goals take turns using these colours
+const goalColours = [
+  { soft: "#ffe3ef", bar: "#ff9cc8" },
+  { soft: "#ebe3ff", bar: "#b9a2ff" },
+  { soft: "#dcf3ff", bar: "#8fcff5" },
+  { soft: "#dff5e3", bar: "#8fd9a8" },
+  { soft: "#fff4c8", bar: "#f7d26a" }
+];
+
+// The coloured circle with the emoji, e.g. 🥑 for Food
+function iconFor(category) {
+  const style = categoryStyle[category] || categoryStyle["Other"];
+  return "<span class='icon' style='background:" + style.soft + "'>" + style.icon + "</span>";
+}
+
 let entries = JSON.parse(localStorage.getItem("entries")) || [];
 let goals = JSON.parse(localStorage.getItem("goals")) || [];
 
@@ -183,6 +212,11 @@ function showEntries() {
   }
   document.querySelector("#today").textContent = euro(today);
   document.querySelector("#today").classList.toggle("over", today > dailyLimit);
+  const todayBar = document.querySelector("#today-bar");
+  todayBar.style.width = Math.min((today / dailyLimit) * 100, 100) + "%";
+  todayBar.className = "fill" + (today > dailyLimit ? " over" : today >= dailyLimit * 0.8 ? " warn" : "");
+  document.querySelector("#date-line").textContent =
+    now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
   // Totals for the period
   let spent = 0;
@@ -223,11 +257,11 @@ function showEntries() {
     moneyIn = income;
   }
   const saved = moneyIn - spent;
-  document.querySelector("#saved").textContent = view === "month" ? euro(saved) : "–";
+  document.querySelector("#saved").textContent = view === "month" ? euro(Math.round(saved)) : "–";
   document.querySelector("#saved").classList.toggle("over", view === "month" && saved < 0);
 
-  document.querySelector("#spent").textContent = euro(spent);
-  document.querySelector("#left").textContent = euro(left);
+  document.querySelector("#spent").textContent = euro(Math.round(spent));
+  document.querySelector("#left").textContent = euro(Math.round(left));
   document.querySelector("#left").classList.toggle("over", left < 0);
 
   // One bar per category, biggest spending first
@@ -257,8 +291,8 @@ function showEntries() {
 
     categoryList = categoryList +
       "<div class='budget' data-category='" + name + "'>" +
-        "<div class='budget-top'><span>" + name + "</span><span>" + euro(used) + " of " + euro(budget) + "</span></div>" +
-        "<div class='bar'><div class='fill " + colour + "' style='width:" + Math.min(percent, 100) + "%'></div></div>" +
+        "<div class='budget-top'><span class='name'>" + iconFor(name) + name + "</span><span>" + euro(used) + " of " + euro(budget) + "</span></div>" +
+        "<div class='bar'><div class='fill " + colour + "' style='width:" + Math.min(percent, 100) + "%; background:" + categoryStyle[name].bar + "'></div></div>" +
         hint +
       "</div>";
   }
@@ -273,8 +307,12 @@ function showEntries() {
     } else if (view === "week" && fixedCosts.includes(entry.category)) {
       continue; // skip rent and subscriptions in the Week view
     }
-    list = "<p>" + entry.category + " · " + amountText +
-      " <span class='entry-date'>· " + shortDate(entry.date) + "</span></p>" + list;
+    list = "<div class='entry'>" +
+        "<span class='name'>" + iconFor(entry.category) +
+          "<span>" + entry.category + "<br><span class='entry-date'>" + shortDate(entry.date) + "</span></span>" +
+        "</span>" +
+        "<span>" + amountText + "</span>" +
+      "</div>" + list;
   }
   document.querySelector("#recent").innerHTML = list || "<p class='muted'>Nothing in this " + view + "</p>";
 
@@ -360,10 +398,11 @@ function showGoals() {
       hint = "Save about " + euro(Math.ceil(stillNeeded / monthsUntil(goal.by))) + " a month until " + byText;
     }
 
+    const colours = goalColours[index % goalColours.length];
     html = html +
-      "<div class='goal'>" +
+      "<div class='goal' style='background:" + colours.soft + "'>" +
         "<div class='budget-top'><span>" + escapeText(goal.name) + "</span><span>" + euro(goal.saved) + " of " + euro(goal.target) + "</span></div>" +
-        "<div class='bar'><div class='fill " + (stillNeeded <= 0 ? "done" : "") + "' style='width:" + percent + "%'></div></div>" +
+        "<div class='bar'><div class='fill " + (stillNeeded <= 0 ? "done" : "") + "' style='width:" + percent + "%; background:" + colours.bar + "'></div></div>" +
         "<div class='goal-actions'>" +
           "<span class='muted'>" + hint + "</span>" +
           "<span><button class='link goal-delete' data-index='" + index + "'>Delete</button> " +
