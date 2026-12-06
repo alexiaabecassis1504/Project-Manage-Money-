@@ -94,7 +94,7 @@ saveButton.addEventListener("click", function () {
   const amount = Number(amountInput.value);
 
   if (amount <= 0) {
-    alert("Please type an amount first");
+    openSheet("Please type an amount first", "", []);
     return;
   }
 
@@ -140,19 +140,143 @@ function movePeriod(step) {
   showEntries();
 }
 
-// Tap a category to change its monthly budget
+// ---------- The pop-up panel ("sheet") ----------
+// openSheet shows a title, some fields, and a row of buttons.
+// Each button has a label, a look ("main", "danger" or "plain") and what to do when tapped.
+const sheetBackdrop = document.querySelector("#sheet-backdrop");
+
+function openSheet(title, fieldsHtml, buttons) {
+  document.querySelector("#sheet-title").textContent = title;
+  document.querySelector("#sheet-body").innerHTML = fieldsHtml;
+  const buttonArea = document.querySelector("#sheet-buttons");
+  buttonArea.innerHTML = "";
+  for (const button of buttons) {
+    const el = document.createElement("button");
+    el.textContent = button.label;
+    el.className = "sheet-button " + (button.look || "plain");
+    el.addEventListener("click", function () {
+      // If the action returns false, something was wrong, so keep the sheet open
+      if (button.action() !== false) closeSheet();
+    });
+    buttonArea.appendChild(el);
+  }
+  // "Cancel" is always there
+  const cancel = document.createElement("button");
+  cancel.textContent = buttons.length > 0 ? "Cancel" : "OK";
+  cancel.className = "sheet-button plain";
+  cancel.addEventListener("click", closeSheet);
+  buttonArea.appendChild(cancel);
+  sheetBackdrop.classList.remove("hidden");
+}
+
+function closeSheet() {
+  sheetBackdrop.classList.add("hidden");
+}
+
+// Tapping the dark area around the sheet closes it too
+sheetBackdrop.addEventListener("click", function (event) {
+  if (event.target === sheetBackdrop) closeSheet();
+});
+
+// Reads a number typed in the sheet
+function sheetNumber(id) {
+  return Number(document.querySelector("#" + id).value);
+}
+
+function saveEntries() {
+  localStorage.setItem("entries", JSON.stringify(entries));
+}
+
+// A date as "2026-12-06", the format a date box needs
+function dateBoxValue(date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return date.getFullYear() + "-" + month + "-" + day;
+}
+
+// ---------- Budgets: tap a category to change or reset it ----------
 document.querySelector("#categories").addEventListener("click", function (event) {
   const row = event.target.closest(".budget");
   if (!row) return;
   const name = row.dataset.category;
-  const answer = prompt("Monthly budget for " + name + " (€)", budgets[name]);
-  if (answer === null) return;
-  const newBudget = Number(answer);
-  if (newBudget >= 0) {
-    budgets[name] = newBudget;
-    localStorage.setItem("budgets", JSON.stringify(budgets));
-    showEntries();
+
+  openSheet("Monthly budget: " + name,
+    "<input type='number' id='edit-budget' inputmode='decimal' value='" + budgets[name] + "'>" +
+    "<p class='muted'>Default is " + euro(defaultBudgets[name]) + "</p>",
+    [
+      { label: "Save", look: "main", action: function () {
+          const value = sheetNumber("edit-budget");
+          if (!(value >= 0)) return false;
+          budgets[name] = value;
+          localStorage.setItem("budgets", JSON.stringify(budgets));
+          showEntries();
+      } },
+      { label: "Reset to " + euro(defaultBudgets[name]), action: function () {
+          budgets[name] = defaultBudgets[name];
+          localStorage.setItem("budgets", JSON.stringify(budgets));
+          showEntries();
+      } }
+    ]);
+});
+
+// ---------- Entries: tap one to change or delete it ----------
+document.querySelector("#recent").addEventListener("click", function (event) {
+  const row = event.target.closest(".entry");
+  if (!row) return;
+  const entry = entries[Number(row.dataset.index)];
+
+  let categoryField = "";
+  if (isSpending(entry)) {
+    let options = "";
+    for (const name of Object.keys(defaultBudgets)) {
+      options = options + "<option" + (name === entry.category ? " selected" : "") + ">" + name + "</option>";
+    }
+    categoryField = "<select id='edit-category'>" + options + "</select>";
   }
+
+  openSheet(isSpending(entry) ? "Change expense" : "Change money in",
+    "<input type='number' id='edit-amount' inputmode='decimal' value='" + entry.amount + "'>" +
+    categoryField +
+    "<input type='date' id='edit-date' value='" + dateBoxValue(entry.date) + "'>",
+    [
+      { label: "Save", look: "main", action: function () {
+          const amount = sheetNumber("edit-amount");
+          if (!(amount > 0)) return false;
+          entry.amount = amount;
+          if (isSpending(entry)) {
+            entry.category = document.querySelector("#edit-category").value;
+          }
+          const dateText = document.querySelector("#edit-date").value; // "2026-12-06"
+          if (dateText) {
+            const [y, m, d] = dateText.split("-").map(Number);
+            entry.date = new Date(y, m - 1, d, entry.date.getHours(), entry.date.getMinutes());
+          }
+          saveEntries();
+          showEntries();
+      } },
+      { label: "Delete", look: "danger", action: function () {
+          entries.splice(entries.indexOf(entry), 1);
+          saveEntries();
+          showEntries();
+      } }
+    ]);
+});
+
+// ---------- Reset all data ----------
+document.querySelector("#reset-all").addEventListener("click", function () {
+  openSheet("Reset everything?",
+    "<p class='muted'>This deletes all your entries, goals and budgets on this phone. It can't be undone.</p>",
+    [
+      { label: "Yes, delete everything", look: "danger", action: function () {
+          localStorage.removeItem("entries");
+          localStorage.removeItem("goals");
+          localStorage.removeItem("budgets");
+          entries = [];
+          goals = [];
+          Object.assign(budgets, defaultBudgets);
+          showEntries();
+      } }
+    ]);
 });
 
 // Works out the first day and the day after the last day of what we're showing.
@@ -307,7 +431,7 @@ function showEntries() {
     } else if (view === "week" && fixedCosts.includes(entry.category)) {
       continue; // skip rent and subscriptions in the Week view
     }
-    list = "<div class='entry'>" +
+    list = "<div class='entry' data-index='" + entries.indexOf(entry) + "'>" +
         "<span class='name'>" + iconFor(entry.category) +
           "<span>" + entry.category + "<br><span class='entry-date'>" + shortDate(entry.date) + "</span></span>" +
         "</span>" +
@@ -333,7 +457,7 @@ document.querySelector("#save-goal").addEventListener("click", function () {
   const by = document.querySelector("#goal-date").value; // like "2027-06"
 
   if (name === "" || target <= 0 || by === "") {
-    alert("Please fill in a name, an amount and a month");
+    openSheet("Please fill in a name, an amount and a month", "", []);
     return;
   }
 
@@ -347,23 +471,62 @@ document.querySelector("#save-goal").addEventListener("click", function () {
   showGoals();
 });
 
-// The "+ Save" and "Delete" buttons on each goal
+// The "+ / −" and "Edit" buttons on each goal
 document.querySelector("#goals").addEventListener("click", function (event) {
   const button = event.target.closest("button");
   if (!button) return;
-  const goal = goals[Number(button.dataset.index)];
+  const index = Number(button.dataset.index);
+  const goal = goals[index];
 
   if (button.classList.contains("goal-save")) {
-    const answer = prompt("How much did you put aside for " + goal.name + "? (€)");
-    const amount = Number(answer);
-    if (answer === null || !(amount > 0)) return;
-    goal.saved = goal.saved + amount;
-  } else if (button.classList.contains("goal-delete")) {
-    if (!confirm("Delete the goal " + goal.name + "?")) return;
-    goals.splice(Number(button.dataset.index), 1);
+    // Add money to the goal, or take some out
+    openSheet(goal.name + " · " + euro(goal.saved) + " saved",
+      "<input type='number' id='move-amount' inputmode='decimal' placeholder='Amount in €'>",
+      [
+        { label: "+ Add", look: "main", action: function () {
+            const amount = sheetNumber("move-amount");
+            if (!(amount > 0)) return false;
+            goal.saved = goal.saved + amount;
+            saveGoals();
+            showGoals();
+        } },
+        { label: "− Take out", action: function () {
+            const amount = sheetNumber("move-amount");
+            if (!(amount > 0)) return false;
+            goal.saved = Math.max(goal.saved - amount, 0);
+            saveGoals();
+            showGoals();
+        } }
+      ]);
+  } else if (button.classList.contains("goal-edit")) {
+    openSheet("Edit goal",
+      "<label class='muted'>Name</label><input type='text' id='edit-goal-name'>" +
+      "<label class='muted'>Target (€)</label><input type='number' id='edit-goal-target' inputmode='decimal' value='" + goal.target + "'>" +
+      "<label class='muted'>Saved so far (€)</label><input type='number' id='edit-goal-saved' inputmode='decimal' value='" + goal.saved + "'>" +
+      "<label class='muted'>Reach it by</label><input type='month' id='edit-goal-by' value='" + goal.by + "'>",
+      [
+        { label: "Save", look: "main", action: function () {
+            const name = document.querySelector("#edit-goal-name").value.trim();
+            const target = sheetNumber("edit-goal-target");
+            const saved = sheetNumber("edit-goal-saved");
+            const by = document.querySelector("#edit-goal-by").value;
+            if (name === "" || !(target > 0) || !(saved >= 0) || by === "") return false;
+            goal.name = name;
+            goal.target = target;
+            goal.saved = saved;
+            goal.by = by;
+            saveGoals();
+            showGoals();
+        } },
+        { label: "Delete goal", look: "danger", action: function () {
+            goals.splice(index, 1);
+            saveGoals();
+            showGoals();
+        } }
+      ]);
+    // Set the name this way so any symbol in it shows correctly
+    document.querySelector("#edit-goal-name").value = goal.name;
   }
-  saveGoals();
-  showGoals();
 });
 
 function saveGoals() {
@@ -405,8 +568,8 @@ function showGoals() {
         "<div class='bar'><div class='fill " + (stillNeeded <= 0 ? "done" : "") + "' style='width:" + percent + "%; background:" + colours.bar + "'></div></div>" +
         "<div class='goal-actions'>" +
           "<span class='muted'>" + hint + "</span>" +
-          "<span><button class='link goal-delete' data-index='" + index + "'>Delete</button> " +
-          "<button class='goal-save' data-index='" + index + "'>+ Save</button></span>" +
+          "<span><button class='link goal-edit' data-index='" + index + "'>Edit</button> " +
+          "<button class='goal-save' data-index='" + index + "'>+ / −</button></span>" +
         "</div>" +
       "</div>";
   });

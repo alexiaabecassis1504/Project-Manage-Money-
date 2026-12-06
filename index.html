@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Money</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
   </head>
   <body>
     <header>
@@ -80,11 +80,22 @@
     </div>
 
     <div class="card">
-      <h2>Entries</h2>
+      <h2>Entries <span class="muted">· tap one to change it</span></h2>
       <div id="recent"><p class="muted">Nothing yet</p></div>
     </div>
 
+    <button id="reset-all" class="reset-link">Reset all data</button>
+
+    <!-- The pop-up panel ("sheet") used for editing. JavaScript fills it in. -->
+    <div id="sheet-backdrop" class="hidden">
+      <div class="sheet">
+        <h2 id="sheet-title"></h2>
+        <div id="sheet-body"></div>
+        <div id="sheet-buttons"></div>
+      </div>
+    </div>
+
     <button class="add">+</button>
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=5"></script>
   </body>
 </html>  
