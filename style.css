@@ -3,7 +3,7 @@ body {
   background: #f5f5f7;
   color: #1d1d1f;
   margin: 0;
-  padding: 20px;
+  padding: 20px 20px 100px;
 }
 
 h1 {
@@ -80,4 +80,90 @@ input, select {
 }
 .over {
   color: #e5484d;
+}
+
+/* Month / Week toggle and the < December > picker */
+.toggle {
+  display: flex;
+  background: #f5f5f7;
+  border-radius: 10px;
+  padding: 3px;
+  margin-bottom: 12px;
+}
+
+.toggle button {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 8px;
+  font-size: 15px;
+  border-radius: 8px;
+  color: #6e6e73;
+}
+
+.toggle button.active {
+  background: #ffbce2;
+  color: white;
+  font-weight: 600;
+}
+
+.picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.picker span {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.picker button {
+  border: none;
+  background: none;
+  font-size: 30px;
+  color: #ff8cc8;
+  padding: 0 12px;
+}
+
+/* One row per category with a bar that fills up */
+.budget {
+  margin-bottom: 14px;
+}
+
+.budget-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.bar {
+  height: 8px;
+  background: #f0f0f3;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: #ffbce2;
+  border-radius: 4px;
+}
+
+.fill.warn {
+  background: #ff9f43;
+}
+
+.fill.over {
+  background: #e5484d;
+}
+
+.budget .muted {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.entry-date {
+  color: #8e8e93;
 }
