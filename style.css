@@ -167,3 +167,84 @@ input, select {
 .entry-date {
   color: #8e8e93;
 }
+
+/* Savings goals */
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.link {
+  border: none;
+  background: none;
+  color: #ff8cc8;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0;
+}
+
+.pink-button {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  background: #ffbce2;
+  margin-bottom: 12px;
+}
+
+.goal {
+  margin: 12px 0 18px;
+}
+
+.goal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.goal-save {
+  border: none;
+  border-radius: 8px;
+  background: #ffbce2;
+  color: white;
+  font-weight: 600;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.fill.done {
+  background: #34c759;
+}
+
+.income {
+  color: #34a853;
+}
+
+.goal-delete {
+  color: #8e8e93;
+  font-weight: normal;
+  font-size: 13px;
+  margin-right: 8px;
+}
+
+/* Keep the three numbers side by side on a small iPhone */
+.row .big {
+  font-size: 20px;
+}
+
+.row {
+  gap: 8px;
+}
+
+.goal-actions {
+  gap: 8px;
+}
+
+.goal-actions span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
